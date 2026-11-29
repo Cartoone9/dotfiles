@@ -30,7 +30,6 @@ bind(mainMod .. " + G", hl.dsp.layout("togglesplit"), "toggle split (dwindle)")
 bind(mainMod .. " + E", exec(files), "file manager")
 bind(mainMod .. " + space", exec("pkill rofi || rofi -show drun -modi drun,filebrowser,run,window"), "app launcher")
 bind(auxMod .. " + backspace", exec(scriptsDir .. "/LockScreen.sh"), "lock screen")
-bind(auxMod .. " + delete", exec(scriptsDir .. "/Logout.sh"), "close all apps, then exit Hyprland")
 bind(auxMod .. " + grave", exec(home .. "/.config/waybar/scripts/wifi-settings.sh"), "Wifi settings window")
 bind(mainMod .. " + Z", exec(home .. "/.config/waybar/scripts/wifi-settings.sh"), "Wifi settings window")
 bind(mainMod .. " + B", exec('xdg-open "https://"'), "open default browser")
@@ -47,6 +46,8 @@ bind(mainMod .. " + CTRL + B", exec("pkill -SIGUSR1 waybar"), "toggle waybar on/
 bind(auxMod .. " + SHIFT_L", exec(scriptsDir .. "/ScreenShot.sh --area"), "screenshot (swappy)")
 bind(mainMod .. " + " .. auxMod .. " + SHIFT_L", exec(scriptsDir .. "/ScreenRecord.sh"), "record selected area")
 bind("CTRL + " .. auxMod .. " + SHIFT_L", exec(scriptsDir .. "/ScreenRecord.sh --full"), "record full screen")
+-- PrtSc key (laptop, and the Corne's EXTRA layer): area screenshot, like Cmd+Shift+4 on macOS
+bind("Print", exec(scriptsDir .. "/ScreenShot.sh --area"), "screenshot (area)")
 
 -- SYSTEM
 bind(mainMod .. " + SHIFT + Q", exec(scriptsDir .. "/KillActiveProcess.sh"), "Terminate active process")
@@ -67,6 +68,8 @@ bind(auxMod .. " + bracketleft", exec("hyprctl eval \"hl.config({ scrolling = { 
 bind(auxMod .. " + backslash", exec("bash -c '[[ $(hyprctl getoption scrolling:direction -j | jq -r \".str\") == \"right\" ]] && d=down || d=right; hyprctl eval \"hl.config({ scrolling = { direction = [[$d]] } })\"'"), "toggle scrolling V/H")
 bind(mainMod .. " + tab", hl.dsp.window.cycle_next({ next = true }), "cycle next window")
 bind(mainMod .. " + tab", hl.dsp.window.alter_zorder({ mode = "top" }), "bring active to top")
+bind(mainMod .. " + SHIFT + tab", hl.dsp.window.cycle_next({ prev = true }), "cycle previous window")
+bind(mainMod .. " + SHIFT + tab", hl.dsp.window.alter_zorder({ mode = "top" }), "bring active to top")
 
 -- MEDIA / HARDWARE KEYS
 bind("XF86AudioRaiseVolume", exec(scriptsDir .. "/Volume.sh --inc"), "volume up", { locked = true, repeating = true })
