@@ -335,6 +335,11 @@ for km in emacs viins vicmd; do
 	bindkey -M $km '^[[D' backward-char
 	bindkey -M $km '^[OD' backward-char
 done
+# Ctrl+Backspace deletes the previous word. kitty (and VTE terminals) send ^H for it, which
+# zsh binds to backward-delete-char by default; plain Backspace sends ^? and is unaffected.
+for km in emacs viins; do
+	bindkey -M $km '^H' backward-kill-word
+done
 
 # ======================================================================================
 # Keep prompt anchored to the bottom of the terminal
