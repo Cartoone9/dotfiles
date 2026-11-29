@@ -36,10 +36,12 @@ hl.config({
     layout = "dwindle",
   },
   input = {
-    kb_layout = "us",
+    -- qwerty-fr (.config/xkb/symbols/us_qwerty-fr): US + French characters on AltGr.
+    -- Right Alt becomes AltGr (Mod5), so it no longer triggers the ALT binds; Left Alt does.
+    kb_layout = "us_qwerty-fr",
     kb_variant = "",
     kb_model = "",
-    kb_options = "caps:escape",
+    kb_options = "", -- caps:escape is set on the built-in keyboard only (device rule below)
     kb_rules = "",
     repeat_rate = 40,
     repeat_delay = 400,
@@ -141,4 +143,11 @@ hl.gesture({ fingers = 4, direction = "down", action = "float" })
 hl.device({
   name = "syna8018:00-06cb:ce67-touchpad",
   enabled = true,
+})
+
+-- Caps Lock as Escape on the built-in keyboard only. External keyboards keep a real
+-- Caps Lock (the Corne sends Caps Lock on a Shift double tap, and Esc on J+K).
+hl.device({
+  name = "at-translated-set-2-keyboard",
+  kb_options = "caps:escape",
 })
