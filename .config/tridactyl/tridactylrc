@@ -1,2 +1,8 @@
 colourscheme monokai
 set containerindicator false
+
+" Close tabs with x only: d (tabclose) and D (tabprev + tabclose) were too easy
+" to hit by mistake. x was "stop" (stop loading the page).
+unbind d
+unbind D
+bind x tabclose
