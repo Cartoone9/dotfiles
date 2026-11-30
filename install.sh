@@ -224,6 +224,7 @@ link() {
 # ~/.config/btop/btop.conf to use it.
 install_links_macos() {
 	link "$DOT/.config/atuin" "$HOME/.config/atuin"
+	link "$DOT/.config/aerospace" "$HOME/.config/aerospace"
 
 	mkdir -p "$HOME/.config/btop"
 	# btop creates an empty themes/ itself; rmdir clears it so link can take the

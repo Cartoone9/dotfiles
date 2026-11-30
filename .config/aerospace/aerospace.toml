@@ -1,0 +1,107 @@
+# AeroSpace, the macOS tiling window manager, set up like Hyprland on the Linux
+# ThinkPad (mainMod = Alt there). Docs: https://nikitabobko.github.io/AeroSpace/guide
+#
+# Every bind uses Ctrl+Option (ctrl-alt), never plain Option: AeroSpace cannot
+# tell Left from Right Option, and Right Option + key types the qwerty-fr
+# characters (é = Option+W, ê = Option+3, ï = Option+K, ü = Option+J...).
+#
+# The Corne sends these keys in Mac mode (layers NAV_MAC and MOV_WIN_MAC of
+# github.com/Cartoone9/zmk-new_corne), so the same fingers do the same thing:
+#   NAV (both inner thumbs): Ctrl+Option + H J K L, 1..4, S, Q, F; + Shift on the
+#                            top row to send the window
+#   MOV_WIN (C+V):           Ctrl+Option+Cmd + arrows
+# NAV's W and N stay app keys (Cmd+W close, Cmd+N new window), and `,` + M is Cmd+Tab.
+
+config-version = 2
+
+start-at-login = true
+
+# Reload this file when it is saved (after one manual reload)
+auto-reload-config = true
+
+on-focused-monitor-changed = ['move-mouse monitor-lazy-center']
+
+# The workspaces NAV can reach; they stay alive when empty
+persistent-workspaces = ["1", "2", "3", "4", "S"]
+
+# Hyprland uses dwindle tiling: new windows split the focused one
+default-root-container-layout = 'tiles'
+default-root-container-orientation = 'auto'
+enable-normalization-flatten-containers = true
+enable-normalization-opposite-orientation-for-nested-containers = true
+
+# Same look as Hyprland: gaps_in = 7 per window side (14 between two windows),
+# gaps_out = 14
+[gaps]
+inner.horizontal = 14
+inner.vertical = 14
+outer.left = 14
+outer.bottom = 14
+outer.top = 14
+outer.right = 14
+
+[key-mapping]
+preset = 'qwerty'
+
+[mode.main.binding]
+# Focus, like Alt+H/J/K/L
+ctrl-alt-h = 'focus left'
+ctrl-alt-j = 'focus down'
+ctrl-alt-k = 'focus up'
+ctrl-alt-l = 'focus right'
+
+# Workspaces, like Alt+1..4; + Shift sends the window there and follows it.
+# Cmd+1..4 / Cmd+Shift+1..4 too: the old macOS desktop keys on this Mac (laptop
+# keyboard habit). They replace the app keys Cmd+1..4 (browser and editor tabs)
+# everywhere, and the macOS screenshot keys Cmd+Shift+3/4 must be off in
+# System Settings (Keyboard Shortcuts > Screenshots) so AeroSpace gets them.
+ctrl-alt-1 = 'workspace 1'
+ctrl-alt-2 = 'workspace 2'
+ctrl-alt-3 = 'workspace 3'
+ctrl-alt-4 = 'workspace 4'
+cmd-1 = 'workspace 1'
+cmd-2 = 'workspace 2'
+cmd-3 = 'workspace 3'
+cmd-4 = 'workspace 4'
+ctrl-alt-shift-1 = 'move-node-to-workspace --focus-follows-window 1'
+ctrl-alt-shift-2 = 'move-node-to-workspace --focus-follows-window 2'
+ctrl-alt-shift-3 = 'move-node-to-workspace --focus-follows-window 3'
+ctrl-alt-shift-4 = 'move-node-to-workspace --focus-follows-window 4'
+cmd-shift-1 = 'move-node-to-workspace --focus-follows-window 1'
+cmd-shift-2 = 'move-node-to-workspace --focus-follows-window 2'
+cmd-shift-3 = 'move-node-to-workspace --focus-follows-window 3'
+cmd-shift-4 = 'move-node-to-workspace --focus-follows-window 4'
+
+# S replaces Hyprland's "tmp" special workspace (AeroSpace has no scratchpad):
+# press again to go back to the previous workspace
+ctrl-alt-s = 'workspace --auto-back-and-forth S'
+ctrl-alt-shift-s = 'move-node-to-workspace --focus-follows-window S'
+
+# Like Alt+Q (close the window) and Alt+F (maximize toggle, keeps the gaps)
+ctrl-alt-q = 'close'
+ctrl-alt-f = 'fullscreen'
+
+# Like Alt+V: float / tile the window
+ctrl-alt-v = 'layout floating tiling'
+
+# Like Super+arrows (MOV_WIN): swap the window with its neighbour
+ctrl-alt-cmd-left = 'swap left'
+ctrl-alt-cmd-down = 'swap down'
+ctrl-alt-cmd-up = 'swap up'
+ctrl-alt-cmd-right = 'swap right'
+
+# Service mode (laptop keyboard): Esc reloads this file, R resets the layout
+ctrl-alt-shift-semicolon = 'mode service'
+
+[mode.service.binding]
+esc = ['reload-config', 'mode main']
+r = ['flatten-workspace-tree', 'mode main']
+f = ['layout floating tiling', 'mode main']
+backspace = ['close-all-windows-but-current', 'mode main']
+
+# Dwindle ("snail") tiling like Hyprland: each new window turns the split by 90°.
+# See dwindle.sh. Not for the windows found when AeroSpace starts.
+[[on-window-detected]]
+if.during-aerospace-startup = false
+check-further-callbacks = true
+run = 'exec-and-forget ~/.config/aerospace/dwindle.sh'
