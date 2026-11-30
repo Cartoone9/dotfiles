@@ -214,8 +214,14 @@ link() {
 
 # macOS shares only the cross-platform configs. Linking all of .config/ here
 # would litter ~/.config with the Linux-only Hyprland/Waybar/rofi/swaync tree,
-# and would clobber ~/.config/kitty and ~/.config/eza, which are their own
-# repos (Kitty-config, eza-config) on this machine rather than copies of these.
+# and would clobber ~/.config/eza, which is its own repo (eza-config) on this
+# machine rather than a copy of this one.
+#
+# Mac-only configs live in macos/, outside .config/: Linux links only .config/*,
+# so it never sees them, and merging main (which changes the Linux
+# .config/kitty) into this branch never touches them. macos/kitty is the Mac
+# kitty config (moved from the archived Kitty-config repo), separate from the
+# Linux one in .config/kitty.
 #
 # btop is deliberately themes-only. btop rewrites btop.conf on exit, so linking
 # the tracked file would have every btop session dirty this repo — and the
@@ -224,7 +230,8 @@ link() {
 # ~/.config/btop/btop.conf to use it.
 install_links_macos() {
 	link "$DOT/.config/atuin" "$HOME/.config/atuin"
-	link "$DOT/.config/aerospace" "$HOME/.config/aerospace"
+	link "$DOT/macos/aerospace" "$HOME/.config/aerospace"
+	link "$DOT/macos/kitty" "$HOME/.config/kitty"
 
 	mkdir -p "$HOME/.config/btop"
 	# btop creates an empty themes/ itself; rmdir clears it so link can take the
