@@ -20,9 +20,12 @@ start-at-login = true
 # JankyBorders: brew install FelixKratz/formulae/borders. It detects a running copy,
 # so an AeroSpace restart does not start a second one. Absolute path: GUI apps do not
 # have Homebrew in their PATH. order=above: drawn below the window, the border is
-# hidden by apps that paint their own edge (Discord, Firefox).
+# hidden by apps that paint their own edge (Discord, Firefox). But with order=above,
+# the App Store Touch ID prompt closes at once (tested 2026-11-30), so the App Store
+# and System Settings (which also asks for Touch ID; French name on this Mac) get no
+# border.
 after-startup-command = [
-    'exec-and-forget /opt/homebrew/bin/borders active_color=0xfff92672 inactive_color=0xff454545 width=2.0 order=above',
+    'exec-and-forget /opt/homebrew/bin/borders active_color=0xfff92672 inactive_color=0xff454545 width=2.0 order=above blacklist="App Store,System Settings,Réglages Système"',
 ]
 
 # Reload this file when it is saved (after one manual reload)
