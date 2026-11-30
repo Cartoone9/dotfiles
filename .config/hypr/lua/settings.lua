@@ -10,10 +10,8 @@ hl.config({
     default_split_ratio = 1.0,
     split_bias = 0,
     precise_mouse_move = false,
-    special_scale_factor = 1.0,
   },
   master = {
-    special_scale_factor = 1.0,
     new_status = "slave",
     new_on_top = false,
     new_on_active = "none",
