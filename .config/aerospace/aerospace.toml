@@ -16,6 +16,15 @@ config-version = 2
 
 start-at-login = true
 
+# Highlight the focused window like Hyprland (active F92672, inactive 454545, 2 px).
+# JankyBorders: brew install FelixKratz/formulae/borders. It detects a running copy,
+# so an AeroSpace restart does not start a second one. Absolute path: GUI apps do not
+# have Homebrew in their PATH. order=above: drawn below the window, the border is
+# hidden by apps that paint their own edge (Discord, Firefox).
+after-startup-command = [
+    'exec-and-forget /opt/homebrew/bin/borders active_color=0xfff92672 inactive_color=0xff454545 width=2.0 order=above',
+]
+
 # Reload this file when it is saved (after one manual reload)
 auto-reload-config = true
 
