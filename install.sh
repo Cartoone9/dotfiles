@@ -230,6 +230,9 @@ link() {
 # ~/.config/btop/btop.conf to use it.
 install_links_macos() {
 	link "$DOT/.config/atuin" "$HOME/.config/atuin"
+	# Same Tridactyl config and Monokai theme as Linux. Firefox reads them through
+	# the Tridactyl native messenger (:installnative in Firefox, once per machine).
+	link "$DOT/.config/tridactyl" "$HOME/.config/tridactyl"
 	link "$DOT/macos/aerospace" "$HOME/.config/aerospace"
 	link "$DOT/macos/kitty" "$HOME/.config/kitty"
 
