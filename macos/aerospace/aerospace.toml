@@ -53,7 +53,13 @@ outer.right = 14
 preset = 'qwerty'
 
 [mode.main.binding]
-# Focus, like Alt+H/J/K/L
+# Focus, like Alt+H/J/K/L. Cmd+H/J/K/L too (laptop keyboard, Cmd where Linux has
+# Alt): this replaces Cmd+H (hide), Cmd+J, Cmd+K and Cmd+L in every app (VS Code
+# panel and Cmd+K chords, browser address bar, kitty clear), the user's choice.
+cmd-h = 'focus left'
+cmd-j = 'focus down'
+cmd-k = 'focus up'
+cmd-l = 'focus right'
 ctrl-alt-h = 'focus left'
 ctrl-alt-j = 'focus down'
 ctrl-alt-k = 'focus up'
