@@ -341,6 +341,10 @@ for km in emacs viins vicmd; do
 	bindkey -M $km '^[OC' forward-char
 	bindkey -M $km '^[[D' backward-char
 	bindkey -M $km '^[OD' backward-char
+	# Alt/Option+Left/Right: one word (kitty with macos_option_as_alt sends these;
+	# oh-my-zsh binds only the Ctrl versions, ^[[1;5D / ^[[1;5C)
+	bindkey -M $km '^[[1;3D' backward-word
+	bindkey -M $km '^[[1;3C' forward-word
 done
 
 # ======================================================================================
