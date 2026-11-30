@@ -30,6 +30,10 @@ auto-reload-config = true
 
 on-focused-monitor-changed = ['move-mouse monitor-lazy-center']
 
+# Focus the window under the cursor, like Hyprland's follow_mouse = 1. No cursor
+# move on keyboard focus changes, like Hyprland's no_warps = true.
+focus-follows-mouse.enabled = true
+
 # The workspaces NAV can reach; they stay alive when empty
 persistent-workspaces = ["1", "2", "3", "4", "S"]
 
