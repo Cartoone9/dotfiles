@@ -1,0 +1,55 @@
+diff --git a/src/border.c b/src/border.c
+index 0c0a28e..f87d1e6 100644
+--- a/src/border.c
++++ b/src/border.c
+@@ -195,6 +195,10 @@ void border_update_internal(struct border* border, struct settings* settings) {
+   int level = window_level(cid, border->target_wid);
+   int sub_level = window_sub_level(cid, border->target_wid);
+ 
++  bool pin_above = settings->border_order == BORDER_ORDER_ABOVE
++                   && border->focused
++                   && !border->is_proxy;
++
+   if (!border->wid) {
+     border_create_window(border,
+                          frame,
+@@ -235,7 +239,9 @@ void border_update_internal(struct border* border, struct settings* settings) {
+                                      transform   );
+   }
+   SLSTransactionSetWindowLevel(transaction, border->wid, level);
+-  SLSTransactionSetWindowSubLevel(transaction, border->wid, sub_level);
++  SLSTransactionSetWindowSubLevel(transaction,
++                                  border->wid,
++                                  pin_above ? sub_level + 1 : sub_level);
+   SLSTransactionOrderWindow(transaction,
+                             border->wid,
+                             settings->border_order,
+diff --git a/src/events.c b/src/events.c
+index a9bfe1b..b1a0baa 100644
+--- a/src/events.c
++++ b/src/events.c
+@@ -70,6 +70,11 @@ static void window_modify_handler(uint32_t event, uint32_t* window_id, size_t _,
+   } else if (event == EVENT_WINDOW_REORDER) {
+     debug("Window Reorder (and focus): %d\n", wid);
+     windows_window_update(windows, wid);
++    // Local patch: check the focus at once too. The 10 ms check stays as a
++    // fallback.
++    dispatch_async(dispatch_get_main_queue(), ^{
++      windows_determine_and_focus_active_window(windows);
++    });
+     DELAY_ASYNC_EXEC_ON_MAIN_THREAD(10000, {
+       windows_determine_and_focus_active_window(windows);
+     });
+@@ -95,6 +100,12 @@ static void window_modify_handler(uint32_t event, uint32_t* window_id, size_t _,
+ 
+ static void front_app_handler() {
+   debug("Window Focus\n");
++  // Local patch: check the focus at once too, so that the window that an app
++  // activation brings to the front (AeroSpace workspace switch) gets the active
++  // color with the window, not 50 ms later. The 50 ms check stays as a fallback.
++  dispatch_async(dispatch_get_main_queue(), ^{
++    windows_determine_and_focus_active_window(&g_windows);
++  });
+   DELAY_ASYNC_EXEC_ON_MAIN_THREAD(50000, {
+     windows_determine_and_focus_active_window(&g_windows);
+   });

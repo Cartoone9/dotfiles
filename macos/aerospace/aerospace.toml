@@ -24,8 +24,18 @@ start-at-login = true
 # the App Store Touch ID prompt closes at once (tested 2026-11-30), so the App Store
 # and System Settings (which also asks for Touch ID; French name on this Mac) get no
 # border.
+# ~/.local/bin/borders is JankyBorders 1.9.0 built with ../borders/jankyborders-1.9.0.patch
+# (`git apply` on the v1.9.0 tag, then `make`). Two fixes:
+# - PR #212: Firefox moves its window to the front at each key, and with order=above
+#   the border flickered while typing (issue #141).
+# - Our own: JankyBorders waited 50 ms after an app change before it gave the border
+#   the active color, so on a workspace switch the pink border came 50-80 ms after the
+#   window (measured). It now checks at once too; some switches still show it
+#   10-20 ms late.
+# When a release has the PR #212 fix, decide if the 50 ms delay still shows, else go
+# back to /opt/homebrew/bin/borders.
 after-startup-command = [
-    'exec-and-forget /opt/homebrew/bin/borders active_color=0xfff92672 inactive_color=0xff454545 width=2.0 order=above blacklist="App Store,System Settings,Réglages Système"',
+    'exec-and-forget $HOME/.local/bin/borders active_color=0xfff92672 inactive_color=0xff454545 width=2.0 order=above blacklist="App Store,System Settings,Réglages Système"',
 ]
 
 # Reload this file when it is saved (after one manual reload)
