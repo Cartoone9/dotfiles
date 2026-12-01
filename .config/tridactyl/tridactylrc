@@ -6,3 +6,7 @@ set containerindicator false
 unbind d
 unbind D
 bind x tabclose
+
+" Ctrl+F is Firefox's find (on macOS through an app shortcut, as Cmd+F is the
+" AeroSpace fullscreen key there), not "scrollpage 1".
+unbind <C-f>
