@@ -73,14 +73,16 @@ preset = 'qwerty'
 # Focus, like Alt+H/J/K/L. Cmd+H/J/K/L too (laptop keyboard, Cmd where Linux has
 # Alt): this replaces Cmd+H (hide), Cmd+J, Cmd+K and Cmd+L in every app (VS Code
 # panel and Cmd+K chords, browser address bar, kitty clear), the user's choice.
-cmd-h = 'focus left'
-cmd-j = 'focus down'
-cmd-k = 'focus up'
-cmd-l = 'focus right'
-ctrl-alt-h = 'focus left'
-ctrl-alt-j = 'focus down'
-ctrl-alt-k = 'focus up'
-ctrl-alt-l = 'focus right'
+# focus.sh: on a fullscreen window, the next window takes the fullscreen (like
+# Hyprland's on_focus_under_fullscreen = 1) instead of the fullscreen ending.
+cmd-h = 'exec-and-forget ~/.config/aerospace/focus.sh left'
+cmd-j = 'exec-and-forget ~/.config/aerospace/focus.sh down'
+cmd-k = 'exec-and-forget ~/.config/aerospace/focus.sh up'
+cmd-l = 'exec-and-forget ~/.config/aerospace/focus.sh right'
+ctrl-alt-h = 'exec-and-forget ~/.config/aerospace/focus.sh left'
+ctrl-alt-j = 'exec-and-forget ~/.config/aerospace/focus.sh down'
+ctrl-alt-k = 'exec-and-forget ~/.config/aerospace/focus.sh up'
+ctrl-alt-l = 'exec-and-forget ~/.config/aerospace/focus.sh right'
 
 # Workspaces, like Alt+1..4; + Shift sends the window there and follows it.
 # Cmd+1..4 / Cmd+Shift+1..4 too: the old macOS desktop keys on this Mac (laptop
@@ -112,6 +114,19 @@ ctrl-alt-shift-s = 'move-node-to-workspace --focus-follows-window S'
 # Like Alt+Q (close the window) and Alt+F (maximize toggle, keeps the gaps)
 ctrl-alt-q = 'close'
 ctrl-alt-f = 'fullscreen'
+# Cmd+F too (laptop keyboard: Cmd sits where the ThinkPad has Alt, Ctrl where it has
+# Ctrl). This takes Cmd+F (find) from every app, the user's choice. Firefox find moves
+# to Ctrl+F, like Linux, with a macOS app shortcut on the French menu item (restart
+# Firefox after it):
+#   defaults write org.mozilla.firefox NSUserKeyEquivalents -dict-add 'Rechercher dans la page…' '^f'
+# and `unbind <C-f>` in tridactylrc (Tridactyl scrolls one page with Ctrl+F by default).
+cmd-f = 'fullscreen'
+
+# Minimize through AeroSpace: it takes the window out of its tiles at once. With the
+# yellow button (or the app's own Cmd+M), AeroSpace learns about it only after the
+# minimize animation, and a mouse move over the old place in the meantime focuses the
+# window again, which un-minimizes it (focus-follows-mouse).
+cmd-m = 'macos-native-minimize'
 
 # Like Alt+V: float / tile the window
 ctrl-alt-v = 'layout floating tiling'
