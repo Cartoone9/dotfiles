@@ -131,11 +131,16 @@ cmd-m = 'macos-native-minimize'
 # Like Alt+V: float / tile the window
 ctrl-alt-v = 'layout floating tiling'
 
-# Like Super+arrows (MOV_WIN): swap the window with its neighbour
+# Like Super+arrows (MOV_WIN): swap the window with its neighbour (no-op at the
+# edge because --wrap-around is off). Cmd+Shift+H/J/K/L too for the laptop keyboard.
 ctrl-alt-cmd-left = 'swap left'
 ctrl-alt-cmd-down = 'swap down'
 ctrl-alt-cmd-up = 'swap up'
 ctrl-alt-cmd-right = 'swap right'
+cmd-shift-h = 'swap left'
+cmd-shift-j = 'swap down'
+cmd-shift-k = 'swap up'
+cmd-shift-l = 'swap right'
 
 # Service mode (laptop keyboard): Esc reloads this file, R resets the layout
 ctrl-alt-shift-semicolon = 'mode service'
