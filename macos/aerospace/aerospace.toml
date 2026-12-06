@@ -132,6 +132,9 @@ cmd-m = 'macos-native-minimize'
 # Like Alt+V: float / tile the window
 ctrl-alt-v = 'layout floating tiling'
 
+# Rotate the focused container between side-by-side and stacked tiles
+ctrl-alt-r = 'layout tiles horizontal vertical'
+
 # Like Super+arrows (MOV_WIN): swap the window with its neighbour (no-op at the
 # edge because --wrap-around is off). Cmd+Shift+H/J/K/L too for the laptop keyboard.
 ctrl-alt-cmd-left = 'swap left'
