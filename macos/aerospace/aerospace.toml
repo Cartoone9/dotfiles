@@ -45,7 +45,8 @@ on-focused-monitor-changed = ['move-mouse monitor-lazy-center']
 
 # Focus the window under the cursor, like Hyprland's follow_mouse = 1. No cursor
 # move on keyboard focus changes, like Hyprland's no_warps = true.
-focus-follows-mouse.enabled = true
+# Disabled on 0.21.3-Beta: steals focus out of native macOS fullscreen Spaces (#2277).
+focus-follows-mouse.enabled = false
 
 # The workspaces NAV can reach; they stay alive when empty
 persistent-workspaces = ["1", "2", "3", "4", "S"]
