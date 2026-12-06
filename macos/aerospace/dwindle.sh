@@ -17,23 +17,51 @@ A=/opt/homebrew/bin/aerospace # GUI apps do not have Homebrew in their PATH
 wid=${AEROSPACE_WINDOW_ID:-}
 [ -n "$wid" ] || exit 0
 
-window_info() {
-	"$A" list-windows --all --format '%{window-id}|%{workspace}|%{window-layout}' | grep "^$wid|"
-}
+ws=${AEROSPACE_WORKSPACE:-}
+if [ -n "$ws" ]; then
+	list=$("$A" list-windows --workspace "$ws" --format '%{window-id}|%{workspace}|%{window-layout}|%{workspace-root-container-layout}' 2>/dev/null) || exit 0
+else
+	list=$("$A" list-windows --all --format '%{window-id}|%{workspace}|%{window-layout}|%{workspace-root-container-layout}' 2>/dev/null) || exit 0
+fi
 
-line=$(window_info) || exit 0
-ws=${line#*|}
-ws=${ws%%|*}
-[ "${line##*|}" = floating ] && exit 0
+# Read the new window's workspace, layout, and root layout in one pass.
+win_layout=
+root_layout=
+while IFS='|' read -r id w layout root; do
+	if [ "$id" = "$wid" ]; then
+		ws=$w
+		win_layout=$layout
+		root_layout=$root
+		break
+	fi
+done <<<"$list"
 
-"$A" layout --workspace "$ws" --root h_tiles
+[ -n "$win_layout" ] && [ "$win_layout" != floating ] || exit 0
 
-tiled=$("$A" list-windows --workspace "$ws" --format '%{window-layout}' | grep -vc floating)
-[ "$tiled" -ge 3 ] || exit 0
+# Count tiled windows on this workspace without another AeroSpace IPC call.
+tiled=0
+while IFS='|' read -r _ w layout _; do
+	if [ "$w" = "$ws" ] && [ "$layout" != floating ]; then
+		tiled=$((tiled + 1))
+	fi
+done <<<"$list"
 
-# The root change above can turn the new window's parent, so read it again
-line=$(window_info) || exit 0
-case ${line##*|} in
+if [ "$root_layout" != h_tiles ]; then
+	"$A" layout --workspace "$ws" --root h_tiles
+	[ "$tiled" -ge 3 ] || exit 0
+	# The root change above can turn the new window's parent, so read it again.
+	win_layout=
+	while IFS='|' read -r id layout; do
+		if [ "$id" = "$wid" ]; then
+			win_layout=$layout
+			break
+		fi
+	done < <("$A" list-windows --workspace "$ws" --format '%{window-id}|%{window-layout}' 2>/dev/null)
+else
+	[ "$tiled" -ge 3 ] || exit 0
+fi
+
+case $win_layout in
 	h_tiles) "$A" join-with --window-id "$wid" left ;;
 	v_tiles) "$A" join-with --window-id "$wid" up ;;
 esac

@@ -35,6 +35,7 @@ start-at-login = true
 # When a release has the PR #212 fix, decide if the 50 ms delay still shows, else go
 # back to /opt/homebrew/bin/borders.
 after-startup-command = [
+    'exec-and-forget rm -f /tmp/aerospace-border-color',
     'exec-and-forget $HOME/.local/bin/borders active_color=0xfff92672 inactive_color=0xff454545 width=2.0 order=above blacklist="App Store,System Settings,Réglages Système"',
 ]
 
@@ -75,16 +76,17 @@ preset = 'qwerty'
 # Focus, like Alt+H/J/K/L. Cmd+H/J/K/L too (laptop keyboard, Cmd where Linux has
 # Alt): this replaces Cmd+H (hide), Cmd+J, Cmd+K and Cmd+L in every app (VS Code
 # panel and Cmd+K chords, browser address bar, kitty clear), the user's choice.
-# focus.sh: on a fullscreen window, the next window takes the fullscreen (like
-# Hyprland's on_focus_under_fullscreen = 1) instead of the fullscreen ending.
-cmd-h = 'exec-and-forget ~/.config/aerospace/focus.sh left'
-cmd-j = 'exec-and-forget ~/.config/aerospace/focus.sh down'
-cmd-k = 'exec-and-forget ~/.config/aerospace/focus.sh up'
-cmd-l = 'exec-and-forget ~/.config/aerospace/focus.sh right'
-ctrl-alt-h = 'exec-and-forget ~/.config/aerospace/focus.sh left'
-ctrl-alt-j = 'exec-and-forget ~/.config/aerospace/focus.sh down'
-ctrl-alt-k = 'exec-and-forget ~/.config/aerospace/focus.sh up'
-ctrl-alt-l = 'exec-and-forget ~/.config/aerospace/focus.sh right'
+# On a fullscreen window, the next window takes the fullscreen (like Hyprland's
+# on_focus_under_fullscreen = 1) instead of the fullscreen ending; runs in-process
+# via AeroSpace eval with no bash/CLI spawns.
+cmd-h = 'focus left --fail-if-fullscreen || ((focus left --boundaries-action fail || focus dfs-prev --boundaries-action wrap-around-the-workspace) && fullscreen on && run-callback on-focus-changed)'
+cmd-j = 'focus down --fail-if-fullscreen || ((focus down --boundaries-action fail || focus dfs-next --boundaries-action wrap-around-the-workspace) && fullscreen on && run-callback on-focus-changed)'
+cmd-k = 'focus up --fail-if-fullscreen || ((focus up --boundaries-action fail || focus dfs-prev --boundaries-action wrap-around-the-workspace) && fullscreen on && run-callback on-focus-changed)'
+cmd-l = 'focus right --fail-if-fullscreen || ((focus right --boundaries-action fail || focus dfs-next --boundaries-action wrap-around-the-workspace) && fullscreen on && run-callback on-focus-changed)'
+ctrl-alt-h = 'focus left --fail-if-fullscreen || ((focus left --boundaries-action fail || focus dfs-prev --boundaries-action wrap-around-the-workspace) && fullscreen on && run-callback on-focus-changed)'
+ctrl-alt-j = 'focus down --fail-if-fullscreen || ((focus down --boundaries-action fail || focus dfs-next --boundaries-action wrap-around-the-workspace) && fullscreen on && run-callback on-focus-changed)'
+ctrl-alt-k = 'focus up --fail-if-fullscreen || ((focus up --boundaries-action fail || focus dfs-prev --boundaries-action wrap-around-the-workspace) && fullscreen on && run-callback on-focus-changed)'
+ctrl-alt-l = 'focus right --fail-if-fullscreen || ((focus right --boundaries-action fail || focus dfs-next --boundaries-action wrap-around-the-workspace) && fullscreen on && run-callback on-focus-changed)'
 
 # Workspaces, like Alt+1..4; + Shift sends the window there and follows it.
 # Cmd+1..4 / Cmd+Shift+1..4 too: the old macOS desktop keys on this Mac (laptop
@@ -113,16 +115,16 @@ cmd-shift-4 = 'move-node-to-workspace --focus-follows-window 4'
 ctrl-alt-s = 'workspace --auto-back-and-forth S'
 ctrl-alt-shift-s = 'move-node-to-workspace --focus-follows-window S'
 
-# Like Alt+Q (close the window) and Alt+F (maximize toggle, keeps the gaps)
-ctrl-alt-q = 'close'
-ctrl-alt-f = ['fullscreen', 'exec-and-forget ~/.config/aerospace/border-color.sh']
-# Cmd+F too (laptop keyboard: Cmd sits where the ThinkPad has Alt, Ctrl where it has
-# Ctrl). This takes Cmd+F (find) from every app, the user's choice. Firefox find moves
-# to Ctrl+F, like Linux, with a macOS app shortcut on the French menu item (restart
+# Like Alt+Q (close the window). Fullscreen (Ctrl+Option+F and Cmd+F) is bound in
+# ~/.hammerspoon/init.lua instead of here: AeroSpace's focus cache can lag behind
+# macOS AXFocusedWindow on newly opened Firefox windows (Cmd+N), so Hammerspoon
+# reads the real CGWindowID and runs `focus --window-id` + `fullscreen --window-id`.
+# Cmd+F still takes find from every app, the user's choice. Firefox find moves to
+# Ctrl+F, like Linux, with a macOS app shortcut on the French menu item (restart
 # Firefox after it):
 #   defaults write org.mozilla.firefox NSUserKeyEquivalents -dict-add 'Rechercher dans la page…' '^f'
 # and `unbind <C-f>` in tridactylrc (Tridactyl scrolls one page with Ctrl+F by default).
-cmd-f = ['fullscreen', 'exec-and-forget ~/.config/aerospace/border-color.sh']
+ctrl-alt-q = 'close'
 
 # Minimize through AeroSpace: it takes the window out of its tiles at once. With the
 # yellow button (or the app's own Cmd+M), AeroSpace learns about it only after the
@@ -155,6 +157,16 @@ esc = ['reload-config', 'mode main']
 r = ['flatten-workspace-tree', 'mode main']
 f = ['layout floating tiling', 'exec-and-forget ~/.config/aerospace/border-color.sh', 'mode main']
 backspace = ['close-all-windows-but-current', 'mode main']
+
+# Firefox's new windows (Cmd+N) can fail AeroSpace's isDialogHeuristic if Firefox
+# has not finished setting AX attributes at detection time, causing the window to
+# float over a fullscreen window. Force tiling on normal Firefox windows while
+# keeping Picture-in-Picture floating (English and French titles).
+[[on-window-detected]]
+if.app-id = 'org.mozilla.firefox'
+if.during-aerospace-startup = false
+check-further-callbacks = true
+run = 'test %{window-layout} = floating && test-not %{window-title} ~= "^(Picture-in-Picture|Incrustation vidéo)$" && layout tiling || true'
 
 # Dwindle ("snail") tiling like Hyprland: each new window turns the split by 90°.
 # See dwindle.sh. Not for the windows found when AeroSpace starts.
