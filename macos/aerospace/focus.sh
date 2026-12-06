@@ -21,3 +21,4 @@ esac
 	"$A" focus "$cycle" --boundaries-action wrap-around-the-workspace 2>/dev/null ||
 	exit 0
 "$A" fullscreen on
+"${0%/*}/border-color.sh"

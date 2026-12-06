@@ -42,6 +42,7 @@ after-startup-command = [
 auto-reload-config = true
 
 on-focused-monitor-changed = ['move-mouse monitor-lazy-center']
+on-focus-changed = ['exec-and-forget ~/.config/aerospace/border-color.sh']
 
 # Focus the window under the cursor, like Hyprland's follow_mouse = 1. No cursor
 # move on keyboard focus changes, like Hyprland's no_warps = true.
@@ -114,14 +115,14 @@ ctrl-alt-shift-s = 'move-node-to-workspace --focus-follows-window S'
 
 # Like Alt+Q (close the window) and Alt+F (maximize toggle, keeps the gaps)
 ctrl-alt-q = 'close'
-ctrl-alt-f = 'fullscreen'
+ctrl-alt-f = ['fullscreen', 'exec-and-forget ~/.config/aerospace/border-color.sh']
 # Cmd+F too (laptop keyboard: Cmd sits where the ThinkPad has Alt, Ctrl where it has
 # Ctrl). This takes Cmd+F (find) from every app, the user's choice. Firefox find moves
 # to Ctrl+F, like Linux, with a macOS app shortcut on the French menu item (restart
 # Firefox after it):
 #   defaults write org.mozilla.firefox NSUserKeyEquivalents -dict-add 'Rechercher dans la page…' '^f'
 # and `unbind <C-f>` in tridactylrc (Tridactyl scrolls one page with Ctrl+F by default).
-cmd-f = 'fullscreen'
+cmd-f = ['fullscreen', 'exec-and-forget ~/.config/aerospace/border-color.sh']
 
 # Minimize through AeroSpace: it takes the window out of its tiles at once. With the
 # yellow button (or the app's own Cmd+M), AeroSpace learns about it only after the
@@ -130,7 +131,7 @@ cmd-f = 'fullscreen'
 cmd-m = 'macos-native-minimize'
 
 # Like Alt+V: float / tile the window
-ctrl-alt-v = 'layout floating tiling'
+ctrl-alt-v = ['layout floating tiling', 'exec-and-forget ~/.config/aerospace/border-color.sh']
 
 # Rotate the focused container between side-by-side and stacked tiles
 ctrl-alt-r = 'layout tiles horizontal vertical'
@@ -152,7 +153,7 @@ ctrl-alt-shift-semicolon = 'mode service'
 [mode.service.binding]
 esc = ['reload-config', 'mode main']
 r = ['flatten-workspace-tree', 'mode main']
-f = ['layout floating tiling', 'mode main']
+f = ['layout floating tiling', 'exec-and-forget ~/.config/aerospace/border-color.sh', 'mode main']
 backspace = ['close-all-windows-but-current', 'mode main']
 
 # Dwindle ("snail") tiling like Hyprland: each new window turns the split by 90°.
