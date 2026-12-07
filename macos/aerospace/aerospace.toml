@@ -35,7 +35,7 @@ start-at-login = true
 # When a release has the PR #212 fix, decide if the 50 ms delay still shows, else go
 # back to /opt/homebrew/bin/borders.
 after-startup-command = [
-    'exec-and-forget rm -f /tmp/aerospace-border-color',
+    'exec-and-forget rm -rf /tmp/aerospace-border-color /tmp/aerospace-fs',
     'exec-and-forget $HOME/.local/bin/borders active_color=0xfff92672 inactive_color=0xff454545 width=2.0 order=above blacklist="App Store,System Settings,Réglages Système"',
 ]
 
@@ -168,7 +168,8 @@ if.during-aerospace-startup = false
 check-further-callbacks = true
 run = 'test %{window-layout} = floating && test-not %{window-title} ~= "^(Picture-in-Picture|Incrustation vidéo)$" && layout tiling || true'
 
-# Dwindle ("snail") tiling like Hyprland: each new window turns the split by 90°.
+# Dwindle ("snail") tiling like Hyprland: each new window turns the split by 90°,
+# and transfers fullscreen focus to the new window if the workspace was fullscreen.
 # See dwindle.sh. Not for the windows found when AeroSpace starts.
 [[on-window-detected]]
 if.during-aerospace-startup = false
