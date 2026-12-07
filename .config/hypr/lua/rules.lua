@@ -703,6 +703,22 @@ hl.window_rule({
   size = "(monitor_w*0.6) (monitor_h*0.6)",
 })
 
+hl.window_rule({
+  name = "Floating window border",
+  match = {
+    float = true,
+  },
+  border_color = "rgb(66D9EF)",
+})
+
+hl.window_rule({
+  name = "Maximized window border",
+  match = {
+    fullscreen_state_internal = 1,
+  },
+  border_color = "rgb(AE81FF)",
+})
+
 
 
 hl.layer_rule({
