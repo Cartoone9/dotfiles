@@ -1,2 +1,5 @@
 colourscheme monokai
 set containerindicator false
+
+unbind d
+bind x tabclose
