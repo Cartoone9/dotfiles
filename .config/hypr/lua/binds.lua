@@ -6,6 +6,8 @@ local auxMod = (mainMod == "SUPER") and "ALT" or "SUPER" -- secondary mod for he
 local scriptsDir = home .. "/.config/hypr/scripts"
 local term = "kitty"
 local files = "nautilus --new-window" -- file manager for mainMod+E; swap for thunar, dolphin, nemo...
+local fullscreen_nav = require("lua.fullscreen_nav")
+fullscreen_nav.setup()
 
 local function bind(combo, dispatcher, description, opts)
   opts = opts or {}
@@ -37,11 +39,11 @@ bind(auxMod .. " + H", exec(scriptsDir .. "/KeyBinds.sh"), "searchable keybinds 
 bind(auxMod .. " + R", exec(scriptsDir .. "/Refresh.sh"), "refresh bar and menus")
 bind(auxMod .. " + E", exec(scriptsDir .. "/RofiEmoji.sh"), "emoji menu")
 bind(mainMod .. " + CTRL + S", exec("rofi -show window"), "window switcher")
-bind(mainMod .. " + SHIFT + F", hl.dsp.window.fullscreen({ mode = "fullscreen", action = "toggle" }), "fullscreen")
+bind(mainMod .. " + SHIFT + F", function() fullscreen_nav.toggle_fullscreen("fullscreen") end, "fullscreen")
 -- ALT+F maximizes the active window over its siblings ("hides" them under it);
--- ALT+Tab (cyclenext) hands the maximize over to the next window on the workspace.
-bind(mainMod .. " + F", hl.dsp.window.fullscreen({ mode = "maximized", action = "toggle" }), "hide other windows (maximize toggle)")
-bind(mainMod .. " + CTRL + F", hl.dsp.window.fullscreen({ mode = "maximized", action = "toggle" }), "maximize window")
+-- ALT+H/J/K/L moves the maximize directionally across siblings, and ALT+Tab cycles linearly.
+bind(mainMod .. " + F", function() fullscreen_nav.toggle_fullscreen("maximized") end, "hide other windows (maximize toggle)")
+bind(mainMod .. " + CTRL + F", function() fullscreen_nav.toggle_fullscreen("maximized") end, "maximize window")
 bind(mainMod .. " + CTRL + B", exec("pkill -SIGUSR1 waybar"), "toggle waybar on/off")
 bind(auxMod .. " + SHIFT_L", exec(scriptsDir .. "/ScreenShot.sh --area"), "screenshot (swappy)")
 bind(mainMod .. " + " .. auxMod .. " + SHIFT_L", exec(scriptsDir .. "/ScreenRecord.sh"), "record selected area")
@@ -104,10 +106,10 @@ bind("SUPER + ALT + F6", exec(scriptsDir .. "/ScreenShot.sh --in10"), "screensho
 bind(mainMod .. " + F6", exec(scriptsDir .. "/ScreenShot.sh --active"), "screenshot (active window only)")
 
 -- FOCUS / WINDOW MANAGEMENT
-bind(mainMod .. " + H", hl.dsp.focus({ direction = dir("l") }), "focus left")
-bind(mainMod .. " + J", hl.dsp.focus({ direction = dir("d") }), "focus down")
-bind(mainMod .. " + K", hl.dsp.focus({ direction = dir("u") }), "focus up")
-bind(mainMod .. " + L", hl.dsp.focus({ direction = dir("r") }), "focus right")
+bind(mainMod .. " + H", function() fullscreen_nav.focus(dir("l")) end, "focus left")
+bind(mainMod .. " + J", function() fullscreen_nav.focus(dir("d")) end, "focus down")
+bind(mainMod .. " + K", function() fullscreen_nav.focus(dir("u")) end, "focus up")
+bind(mainMod .. " + L", function() fullscreen_nav.focus(dir("r")) end, "focus right")
 bind(mainMod .. " + SHIFT + H", hl.dsp.window.move({ direction = dir("l") }), "move window left")
 bind(mainMod .. " + SHIFT + J", hl.dsp.window.move({ direction = dir("d") }), "move window down")
 bind(mainMod .. " + SHIFT + K", hl.dsp.window.move({ direction = dir("u") }), "move window up")
