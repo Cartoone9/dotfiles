@@ -35,7 +35,7 @@ start-at-login = true
 # When a release has the PR #212 fix, decide if the 50 ms delay still shows, else go
 # back to /opt/homebrew/bin/borders.
 after-startup-command = [
-    'exec-and-forget rm -rf /tmp/aerospace-border-color /tmp/aerospace-fs',
+    'exec-and-forget rm -rf /tmp/aerospace-border-color /tmp/aerospace-fs /tmp/aerospace-fs-float /tmp/aerospace-native-float',
     'exec-and-forget $HOME/.local/bin/borders active_color=0xfff92672 inactive_color=0xff454545 width=2.0 order=above blacklist="App Store,System Settings,Réglages Système"',
 ]
 
@@ -76,17 +76,17 @@ preset = 'qwerty'
 # Focus, like Alt+H/J/K/L. Cmd+H/J/K/L too (laptop keyboard, Cmd where Linux has
 # Alt): this replaces Cmd+H (hide), Cmd+J, Cmd+K and Cmd+L in every app (VS Code
 # panel and Cmd+K chords, browser address bar, kitty clear), the user's choice.
-# On a fullscreen window, the next window takes the fullscreen (like Hyprland's
-# on_focus_under_fullscreen = 1) instead of the fullscreen ending; runs in-process
-# via AeroSpace eval with no bash/CLI spawns.
-cmd-h = 'focus left --fail-if-fullscreen || ((focus left --boundaries-action fail || focus dfs-prev --boundaries-action wrap-around-the-workspace) && fullscreen on && run-callback on-focus-changed)'
-cmd-j = 'focus down --fail-if-fullscreen || ((focus down --boundaries-action fail || focus dfs-next --boundaries-action wrap-around-the-workspace) && fullscreen on && run-callback on-focus-changed)'
-cmd-k = 'focus up --fail-if-fullscreen || ((focus up --boundaries-action fail || focus dfs-prev --boundaries-action wrap-around-the-workspace) && fullscreen on && run-callback on-focus-changed)'
-cmd-l = 'focus right --fail-if-fullscreen || ((focus right --boundaries-action fail || focus dfs-next --boundaries-action wrap-around-the-workspace) && fullscreen on && run-callback on-focus-changed)'
-ctrl-alt-h = 'focus left --fail-if-fullscreen || ((focus left --boundaries-action fail || focus dfs-prev --boundaries-action wrap-around-the-workspace) && fullscreen on && run-callback on-focus-changed)'
-ctrl-alt-j = 'focus down --fail-if-fullscreen || ((focus down --boundaries-action fail || focus dfs-next --boundaries-action wrap-around-the-workspace) && fullscreen on && run-callback on-focus-changed)'
-ctrl-alt-k = 'focus up --fail-if-fullscreen || ((focus up --boundaries-action fail || focus dfs-prev --boundaries-action wrap-around-the-workspace) && fullscreen on && run-callback on-focus-changed)'
-ctrl-alt-l = 'focus right --fail-if-fullscreen || ((focus right --boundaries-action fail || focus dfs-next --boundaries-action wrap-around-the-workspace) && fullscreen on && run-callback on-focus-changed)'
+# Focus via focus.sh: normal tiled windows take a single fast-path eval, while
+# fullscreen and floating windows preserve workspace full mode without corrupting
+# or fullscreening hover windows.
+cmd-h = 'exec-and-forget ~/.config/aerospace/focus.sh left'
+cmd-j = 'exec-and-forget ~/.config/aerospace/focus.sh down'
+cmd-k = 'exec-and-forget ~/.config/aerospace/focus.sh up'
+cmd-l = 'exec-and-forget ~/.config/aerospace/focus.sh right'
+ctrl-alt-h = 'exec-and-forget ~/.config/aerospace/focus.sh left'
+ctrl-alt-j = 'exec-and-forget ~/.config/aerospace/focus.sh down'
+ctrl-alt-k = 'exec-and-forget ~/.config/aerospace/focus.sh up'
+ctrl-alt-l = 'exec-and-forget ~/.config/aerospace/focus.sh right'
 
 # Workspaces, like Alt+1..4; + Shift sends the window there and follows it.
 # Cmd+1..4 / Cmd+Shift+1..4 too: the old macOS desktop keys on this Mac (laptop
@@ -132,8 +132,9 @@ ctrl-alt-q = 'close'
 # window again, which un-minimizes it (focus-follows-mouse).
 cmd-m = 'macos-native-minimize'
 
-# Like Alt+V: float / tile the window
-ctrl-alt-v = ['layout floating tiling', 'exec-and-forget ~/.config/aerospace/border-color.sh']
+# Like Alt+V: float / tile the window (clear AeroSpace fullscreen first so a newly
+# floated window never retains stale window-is-fullscreen = true).
+ctrl-alt-v = ['fullscreen off', 'layout floating tiling', 'exec-and-forget ~/.config/aerospace/border-color.sh']
 
 # Rotate the focused container between side-by-side and stacked tiles
 ctrl-alt-r = 'layout tiles horizontal vertical'
@@ -155,8 +156,15 @@ ctrl-alt-shift-semicolon = 'mode service'
 [mode.service.binding]
 esc = ['reload-config', 'mode main']
 r = ['flatten-workspace-tree', 'mode main']
-f = ['layout floating tiling', 'exec-and-forget ~/.config/aerospace/border-color.sh', 'mode main']
+f = ['fullscreen off', 'layout floating tiling', 'exec-and-forget ~/.config/aerospace/border-color.sh', 'mode main']
 backspace = ['close-all-windows-but-current', 'mode main']
+
+# Keep VLC floating by default. With VLC's native macOS fullscreen enabled, macOS
+# exposes AXFullScreenButton, so AeroSpace's dialog heuristic no longer floats it.
+[[on-window-detected]]
+if.app-id = 'org.videolan.vlc'
+check-further-callbacks = false
+run = ['layout floating', 'exec-and-forget ~/.config/aerospace/border-color.sh']
 
 # Firefox's new windows (Cmd+N) can fail AeroSpace's isDialogHeuristic if Firefox
 # has not finished setting AX attributes at detection time, causing the window to
