@@ -1,9 +1,44 @@
 diff --git a/src/border.c b/src/border.c
-index 0c0a28e..f87d1e6 100644
+index 0c0a28e..3d5b471 100644
 --- a/src/border.c
 +++ b/src/border.c
-@@ -195,6 +195,10 @@ void border_update_internal(struct border* border, struct settings* settings) {
-   int level = window_level(cid, border->target_wid);
+@@ -173,28 +173,37 @@ void border_create_window(struct border* border, CGRect frame, bool unmanaged, b
+   pthread_mutex_unlock(&border->mutex);
+ }
+ 
+-void border_update_internal(struct border* border, struct settings* settings) {
+-  if (border->external_proxy_wid) return;
++static bool border_update_checked(struct border* border, struct settings* settings) {
++  if (border->external_proxy_wid) return true;
+ 
+   int cid = border->cid;
++  struct window_info info = window_query_info(cid, border->target_wid);
++  if (!border->is_proxy && (!info.valid || !info.structurally_suitable)) {
++    border_hide(border);
++    return false;
++  }
++
+   CGRect frame;
+-  if (!border_calculate_bounds(border, &frame, settings)) return;
++  if (!border_calculate_bounds(border, &frame, settings)) return true;
+ 
+-  uint64_t tags = window_tags(cid, border->target_wid);
+-  border->sticky = tags & WINDOW_TAG_STICKY;
+-  if (!border->sticky && !is_space_visible(cid, border->sid)) return;
++  border->sticky = info.tags & WINDOW_TAG_STICKY;
++  if (!border->sticky && !is_space_visible(cid, border->sid)) return true;
+ 
+ 
+   bool shown = false;
+   SLSWindowIsOrderedIn(cid, border->target_wid, &shown);
+   if (!shown && !border->is_proxy) {
+     border_hide(border);
+-    return;
++    return true;
+   } 
+ 
+-  int level = window_level(cid, border->target_wid);
++  int level = info.level;
    int sub_level = window_sub_level(cid, border->target_wid);
  
 +  bool pin_above = settings->border_order == BORDER_ORDER_ABOVE
@@ -13,7 +48,16 @@ index 0c0a28e..f87d1e6 100644
    if (!border->wid) {
      border_create_window(border,
                           frame,
-@@ -235,7 +239,9 @@ void border_update_internal(struct border* border, struct settings* settings) {
+@@ -221,7 +230,7 @@ void border_update_internal(struct border* border, struct settings* settings) {
+   if (border->needs_redraw) border_draw(border, frame, settings);
+ 
+   CFTypeRef transaction = SLSTransactionCreate(cid);
+-  if(!transaction) return;
++  if(!transaction) return true;
+   SLSTransactionMoveWindowWithGroup(transaction, border->wid, border->origin);
+ 
+   if (!border->is_proxy) {
+@@ -235,7 +244,9 @@ void border_update_internal(struct border* border, struct settings* settings) {
                                       transform   );
    }
    SLSTransactionSetWindowLevel(transaction, border->wid, level);
@@ -24,8 +68,63 @@ index 0c0a28e..f87d1e6 100644
    SLSTransactionOrderWindow(transaction,
                              border->wid,
                              settings->border_order,
+@@ -255,6 +266,11 @@ void border_update_internal(struct border* border, struct settings* settings) {
+   SLSClearWindowTags(cid, border->wid, &clear_tags, 0x40);
+ 
+   if (disabled_update) SLSReenableUpdate(cid);
++  return true;
++}
++
++void border_update_internal(struct border* border, struct settings* settings) {
++  border_update_checked(border, settings);
+ }
+ 
+ static void* border_update_async_proc(void* context) {
+@@ -335,17 +351,17 @@ void border_move(struct border* border) {
+   });
+ }
+ 
+-void border_update(struct border* border, bool try_async) {
++bool border_update(struct border* border, bool try_async) {
+   pthread_mutex_lock(&border->mutex);
+   struct settings* settings = border_get_settings(border);
+-  border_update_internal(border, settings);
++  bool keep = border_update_checked(border, settings);
+   pthread_mutex_unlock(&border->mutex);
+-  return;
++  return keep;
+ 
+   if (!border->wid || !try_async) {
+     border_update_internal(border, settings);
+     pthread_mutex_unlock(&border->mutex);
+-    return;
++    return true;
+   }
+ 
+   struct payload {
+@@ -360,6 +376,7 @@ void border_update(struct border* border, bool try_async) {
+   pthread_create(&thread, NULL, border_update_async_proc, payload);
+   pthread_detach(thread);
+   pthread_mutex_unlock(&border->mutex);
++  return true;
+ }
+ 
+ void border_hide(struct border* border) {
+diff --git a/src/border.h b/src/border.h
+index ec357ad..50e89df 100644
+--- a/src/border.h
++++ b/src/border.h
+@@ -94,7 +94,7 @@ struct border* border_create();
+ void border_destroy(struct border* border);
+ 
+ void border_move(struct border* border);
+-void border_update(struct border* border, bool try_async);
++bool border_update(struct border* border, bool try_async);
+ void border_hide(struct border* border);
+ void border_unhide(struct border* border);
+ 
 diff --git a/src/events.c b/src/events.c
-index a9bfe1b..b1a0baa 100644
+index a9bfe1b..c26951d 100644
 --- a/src/events.c
 +++ b/src/events.c
 @@ -70,6 +70,11 @@ static void window_modify_handler(uint32_t event, uint32_t* window_id, size_t _,
@@ -40,7 +139,17 @@ index a9bfe1b..b1a0baa 100644
      DELAY_ASYNC_EXEC_ON_MAIN_THREAD(10000, {
        windows_determine_and_focus_active_window(windows);
      });
-@@ -95,6 +100,12 @@ static void window_modify_handler(uint32_t event, uint32_t* window_id, size_t _,
+@@ -78,6 +83,9 @@ static void window_modify_handler(uint32_t event, uint32_t* window_id, size_t _,
+     windows_window_update(windows, wid);
+   } else if (event == EVENT_WINDOW_TITLE || event == EVENT_WINDOW_UPDATE) {
+     debug("Window Focus\n");
++    if (event == EVENT_WINDOW_UPDATE) {
++      windows_window_revalidate(windows, wid);
++    }
+     DELAY_ASYNC_EXEC_ON_MAIN_THREAD(50000, {
+       windows_determine_and_focus_active_window(windows);
+     });
+@@ -95,6 +103,12 @@ static void window_modify_handler(uint32_t event, uint32_t* window_id, size_t _,
  
  static void front_app_handler() {
    debug("Window Focus\n");
@@ -53,3 +162,291 @@ index a9bfe1b..b1a0baa 100644
    DELAY_ASYNC_EXEC_ON_MAIN_THREAD(50000, {
      windows_determine_and_focus_active_window(&g_windows);
    });
+diff --git a/src/misc/window.h b/src/misc/window.h
+index 6203f3d..5456e60 100644
+--- a/src/misc/window.h
++++ b/src/misc/window.h
+@@ -10,19 +10,57 @@
+ #define WINDOW_TAG_IGNORES_CYCLE (1ULL << 18)
+ #define WINDOW_TAG_MODAL         (1ULL << 31)
+ 
++struct window_info {
++  bool valid;
++  bool suitable;
++  bool structurally_suitable;
++  uint64_t tags;
++  int level;
++};
++
++static inline bool window_structurally_suitable(CFTypeRef iterator) {
++  uint64_t tags = SLSWindowIteratorGetTags(iterator);
++  uint32_t parent_wid = SLSWindowIteratorGetParentID(iterator);
++  int level = SLSWindowIteratorGetLevel(iterator);
++  return (level == kCGNormalWindowLevel)
++      && (parent_wid == 0)
++      && !(tags & WINDOW_TAG_ATTACHED)
++      && !(tags & WINDOW_TAG_IGNORES_CYCLE)
++      && (tags & WINDOW_TAG_DOCUMENT);
++}
++
+ static inline bool window_suitable(CFTypeRef iterator) {
+   uint64_t tags = SLSWindowIteratorGetTags(iterator);
+   uint64_t attributes = SLSWindowIteratorGetAttributes(iterator);
+-  uint32_t parent_wid = SLSWindowIteratorGetParentID(iterator);
+-  if ((parent_wid == 0)
+-       && ((attributes & 0x2) || (tags & 0x400000000000000))
+-       && !(tags & WINDOW_TAG_ATTACHED)
+-       && !(tags & WINDOW_TAG_IGNORES_CYCLE)
+-       && ((tags & WINDOW_TAG_DOCUMENT) || ((tags & WINDOW_TAG_FLOATING)
+-                                            && (tags & WINDOW_TAG_MODAL)))) {
+-    return true;
++  return window_structurally_suitable(iterator)
++      && ((attributes & 0x2) || (tags & 0x400000000000000));
++}
++
++static inline struct window_info window_query_info(int cid, uint32_t wid) {
++  struct window_info info = { 0 };
++  CFArrayRef target_ref = cfarray_of_cfnumbers(&wid,
++                                               sizeof(uint32_t),
++                                               1,
++                                               kCFNumberSInt32Type);
++  if (!target_ref) return info;
++
++  CFTypeRef query = SLSWindowQueryWindows(cid, target_ref, 0x0);
++  if (query) {
++    CFTypeRef iterator = SLSWindowQueryResultCopyWindows(query);
++    if (iterator
++        && SLSWindowIteratorGetCount(iterator) > 0
++        && SLSWindowIteratorAdvance(iterator)     ) {
++      info.valid = true;
++      info.tags = SLSWindowIteratorGetTags(iterator);
++      info.level = SLSWindowIteratorGetLevel(iterator);
++      info.structurally_suitable = window_structurally_suitable(iterator);
++      info.suitable = window_suitable(iterator);
++    }
++    if (iterator) CFRelease(iterator);
++    CFRelease(query);
+   }
+-  return false;
++  CFRelease(target_ref);
++  return info;
+ }
+ 
+ static inline uint64_t window_tags(int cid, uint32_t wid) {
+diff --git a/src/windows.c b/src/windows.c
+index c2eb000..14a02df 100644
+--- a/src/windows.c
++++ b/src/windows.c
+@@ -78,8 +78,17 @@ bool windows_window_create(struct table* windows, uint32_t wid, uint64_t sid) {
+           border->inner_radius = radius + 1;
+           border->target_wid = wid;
+           border->sid = sid;
+-          border_update(border, false);
+-          windows_update_notifications(windows);
++          if (!border_update(border, false)) {
++            windows_window_destroy(windows, wid, 0);
++            window_created = false;
++          } else {
++            windows_update_notifications(windows);
++            if (window_created) {
++              DELAY_ASYNC_EXEC_ON_MAIN_THREAD(50000, {
++                windows_window_revalidate(windows, wid);
++              });
++            }
++          }
+         }
+       }
+     }
+@@ -111,7 +120,21 @@ void windows_recreate_all_borders(struct table* windows) {
+   windows_add_existing_windows(windows);
+ }
+ 
++static void windows_destroy_list(struct table* windows, uint32_t* wids, int count) {
++  if (count <= 0) return;
++  for (int i = 0; i < count; ++i) {
++    struct border* border = table_find(windows, &wids[i]);
++    if (border) {
++      table_remove(windows, &wids[i]);
++      border_destroy(border);
++    }
++  }
++  windows_update_notifications(windows);
++}
++
+ void windows_update_all(struct table* windows) {
++  uint32_t remove_wids[1024];
++  int remove_count = 0;
+   for (int i = 0; i < windows->capacity; ++i) {
+     struct bucket* bucket = windows->buckets[i];
+     while (bucket) {
+@@ -119,15 +142,20 @@ void windows_update_all(struct table* windows) {
+         struct border* border = bucket->value;
+         if (border) {
+           border->needs_redraw = true;
+-          border_update(border, true);
++          if (!border_update(border, true) && remove_count < 1024) {
++            remove_wids[remove_count++] = border->target_wid;
++          }
+         }
+       }
+       bucket = bucket->next;
+     }
+   }
++  windows_destroy_list(windows, remove_wids, remove_count);
+ }
+ 
+ void windows_update_active(struct table* windows) {
++  uint32_t remove_wids[1024];
++  int remove_count = 0;
+   for (int i = 0; i < windows->capacity; ++i) {
+     struct bucket* bucket = windows->buckets[i];
+     while (bucket) {
+@@ -135,15 +163,20 @@ void windows_update_active(struct table* windows) {
+         struct border* border = bucket->value;
+         if (border && border->focused) {
+           border->needs_redraw = true;
+-          border_update(border, true);
++          if (!border_update(border, true) && remove_count < 1024) {
++            remove_wids[remove_count++] = border->target_wid;
++          }
+         }
+       }
+       bucket = bucket->next;
+     }
+   }
++  windows_destroy_list(windows, remove_wids, remove_count);
+ }
+ 
+ void windows_update_inactive(struct table* windows) {
++  uint32_t remove_wids[1024];
++  int remove_count = 0;
+   for (int i = 0; i < windows->capacity; ++i) {
+     struct bucket* bucket = windows->buckets[i];
+     while (bucket) {
+@@ -151,43 +184,69 @@ void windows_update_inactive(struct table* windows) {
+         struct border* border = bucket->value;
+         if (border && !border->focused) {
+           border->needs_redraw = true;
+-          border_update(border, true);
++          if (!border_update(border, true) && remove_count < 1024) {
++            remove_wids[remove_count++] = border->target_wid;
++          }
+         }
+       }
+       bucket = bucket->next;
+     }
+   }
++  windows_destroy_list(windows, remove_wids, remove_count);
++}
++
++void windows_window_revalidate(struct table* windows, uint32_t wid) {
++  struct border* border = table_find(windows, &wid);
++  if (!border || border->is_proxy) return;
++
++  struct window_info info = window_query_info(SLSMainConnectionID(), wid);
++  if (!info.valid || !info.structurally_suitable) {
++    debug("Window no longer suitable, destroying border: %d\n", wid);
++    windows_window_destroy(windows, wid, 0);
++  }
+ }
+ 
+ void windows_window_update(struct table* windows, uint32_t wid) {
+   struct border* border = table_find(windows, &wid);
+-  if (border) border_update(border, true);
++  if (border && !border_update(border, true)) {
++    windows_window_destroy(windows, wid, 0);
++  }
+ }
+ 
+ static bool windows_window_focus(struct table* windows, uint32_t wid) {
+   bool found_window = false;
++  uint32_t remove_wids[1024];
++  int remove_count = 0;
+   for (int i = 0; i < windows->capacity; ++i) {
+     struct bucket* bucket = windows->buckets[i];
+     while (bucket) {
+       if (bucket->value) {
+         struct border* border = bucket->value;
++        bool keep = true;
+         if (border->focused && border->target_wid != wid) {
+           border->focused = false;
+           border->needs_redraw = true;
+-          border_update(border, true);
++          keep = border_update(border, true);
+         }
+ 
+         if (!border->focused && border->target_wid == wid) {
+           border->focused = true;
+           border->needs_redraw = true;
+-          border_update(border, true);
++          keep = border_update(border, true);
+         }
+ 
+-        if (border->target_wid == wid) found_window = true;
++        if (!keep) {
++          if (remove_count < 1024) {
++            remove_wids[remove_count++] = border->target_wid;
++          }
++        } else if (border->target_wid == wid) {
++          found_window = true;
++        }
+       }
+       bucket = bucket->next;
+     }
+   }
++  windows_destroy_list(windows, remove_wids, remove_count);
+ 
+   return found_window;
+ }
+@@ -204,7 +263,15 @@ void windows_window_hide(struct table* windows, uint32_t wid) {
+ 
+ void windows_window_unhide(struct table* windows, uint32_t wid) {
+   struct border* border = table_find(windows, &wid);
+-  if (border) border_unhide(border);
++  if (!border) return;
++
++  struct window_info info = window_query_info(SLSMainConnectionID(), wid);
++  if (!info.valid || !info.structurally_suitable) {
++    windows_window_destroy(windows, wid, 0);
++    return;
++  }
++
++  border_unhide(border);
+ }
+ 
+ bool windows_window_destroy(struct table* windows, uint32_t wid, uint32_t sid) {
+@@ -288,14 +355,20 @@ void windows_draw_borders_on_current_spaces(struct table* windows) {
+       CFTypeRef iterator = SLSWindowQueryResultCopyWindows(query);
+       if (iterator) {
+         while(SLSWindowIteratorAdvance(iterator)) {
++          uint32_t wid = SLSWindowIteratorGetWindowID(iterator);
+           if (window_suitable(iterator)) {
+-            uint32_t wid = SLSWindowIteratorGetWindowID(iterator);
+             struct border* border = table_find(windows, &wid);
+-            if (border) border_update(border, true);
++            if (border) {
++              if (!border_update(border, true)) {
++                windows_window_destroy(windows, wid, 0);
++              }
++            }
+             else {
+               debug("Creating Missing Window: %d\n", wid);
+               windows_window_create(windows, wid, window_space_id(cid, wid));
+             }
++          } else if (!window_structurally_suitable(iterator)) {
++            windows_window_destroy(windows, wid, 0);
+           }
+         }
+         CFRelease(iterator);
+diff --git a/src/windows.h b/src/windows.h
+index d851fc1..a631979 100644
+--- a/src/windows.h
++++ b/src/windows.h
+@@ -8,6 +8,7 @@ void windows_update_active(struct table* windows);
+ void windows_update_all(struct table* windows);
+ void windows_update_notifications(struct table* windows);
+ 
++void windows_window_revalidate(struct table* windows, uint32_t wid);
+ void windows_window_update(struct table* windows, uint32_t wid);
+ void windows_window_hide(struct table* windows, uint32_t wid);
+ void windows_window_unhide(struct table* windows, uint32_t wid);
