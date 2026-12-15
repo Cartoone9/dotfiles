@@ -25,15 +25,19 @@ start-at-login = true
 # and System Settings (which also asks for Touch ID; French name on this Mac) get no
 # border.
 # ~/.local/bin/borders is JankyBorders 1.9.0 built with ../borders/jankyborders-1.9.0.patch
-# (`git apply` on the v1.9.0 tag, then `make`). Two fixes:
+# (`git apply` on the v1.9.0 tag, then `make`). Three fixes:
 # - PR #212: Firefox moves its window to the front at each key, and with order=above
 #   the border flickered while typing (issue #141).
 # - Our own: JankyBorders waited 50 ms after an app change before it gave the border
 #   the active color, so on a workspace switch the pink border came 50-80 ms after the
 #   window (measured). It now checks at once too; some switches still show it
 #   10-20 ms late.
-# When a release has the PR #212 fix, decide if the 50 ms delay still shows, else go
-# back to /opt/homebrew/bin/borders.
+# - Our own: only border normal-level document windows (`kCGNormalWindowLevel` +
+#   `WINDOW_TAG_DOCUMENT`) and re-validate tracked windows on level/tag updates, so
+#   hovering/system windows (e.g. Phone call overlay at level 3 that starts as a
+#   normal window on create and then mutates) never get or keep a border.
+# When a release has the PR #212 fix, decide if the other local fixes are still needed,
+# else go back to /opt/homebrew/bin/borders.
 after-startup-command = [
     'exec-and-forget rm -rf /tmp/aerospace-border-color /tmp/aerospace-fs /tmp/aerospace-fs-float /tmp/aerospace-native-float',
     'exec-and-forget $HOME/.local/bin/borders active_color=0xfff92672 inactive_color=0xff454545 width=2.0 order=above blacklist="App Store,System Settings,Réglages Système"',
