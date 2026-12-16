@@ -40,7 +40,7 @@ start-at-login = true
 # When a release has the PR #212 fix, decide if the other local fixes are still needed,
 # else go back to /opt/homebrew/bin/borders.
 after-startup-command = [
-    'exec-and-forget rm -rf /tmp/aerospace-border-color /tmp/aerospace-fs /tmp/aerospace-fs-float /tmp/aerospace-native-float',
+    'exec-and-forget rm -rf /tmp/aerospace-border-color /tmp/aerospace-fs /tmp/aerospace-fs-float /tmp/aerospace-native-float /tmp/aerospace-unmanaged-fs',
     'exec-and-forget $HOME/.local/bin/borders active_color=0xfff92672 inactive_color=0xff454545 width=2.0 order=above blacklist="App Store,System Settings,Réglages Système"',
 ]
 
