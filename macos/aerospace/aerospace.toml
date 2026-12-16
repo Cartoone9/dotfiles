@@ -32,10 +32,11 @@ start-at-login = true
 #   the active color, so on a workspace switch the pink border came 50-80 ms after the
 #   window (measured). It now checks at once too; some switches still show it
 #   10-20 ms late.
-# - Our own: only border normal-level document windows (`kCGNormalWindowLevel` +
-#   `WINDOW_TAG_DOCUMENT`) and re-validate tracked windows on level/tag updates, so
-#   hovering/system windows (e.g. Phone call overlay at level 3 that starts as a
-#   normal window on create and then mutates) never get or keep a border.
+# - Our own: only border normal-level document windows, standalone modal dialogs,
+#   and attached sheets (e.g. NSSavePanel/NSOpenPanel on a document window), and
+#   re-validate tracked windows on level/tag updates, so hovering/system overlays
+#   (e.g. Phone call overlay at level 3 that starts as a normal window on create
+#   and then mutates) never get or keep a border.
 # When a release has the PR #212 fix, decide if the other local fixes are still needed,
 # else go back to /opt/homebrew/bin/borders.
 after-startup-command = [
@@ -170,18 +171,10 @@ if.app-id = 'org.videolan.vlc'
 check-further-callbacks = false
 run = ['layout floating', 'exec-and-forget ~/.config/aerospace/border-color.sh']
 
-# Firefox's new windows (Cmd+N) can fail AeroSpace's isDialogHeuristic if Firefox
-# has not finished setting AX attributes at detection time, causing the window to
-# float over a fullscreen window. Force tiling on normal Firefox windows while
-# keeping Picture-in-Picture floating (English and French titles).
-[[on-window-detected]]
-if.app-id = 'org.mozilla.firefox'
-if.during-aerospace-startup = false
-check-further-callbacks = true
-run = 'test %{window-layout} = floating && test-not %{window-title} ~= "^(Picture-in-Picture|Incrustation vidéo)$" && layout tiling || true'
-
 # Dwindle ("snail") tiling like Hyprland: each new window turns the split by 90°,
-# and transfers fullscreen focus to the new window if the workspace was fullscreen.
+# transfers fullscreen focus to the new window if the workspace was fullscreen,
+# and tiles normal Firefox windows (Cmd+N) that transiently tripped AeroSpace's
+# isDialogHeuristic while keeping sheets, save/open dialogs, and PiP floating.
 # See dwindle.sh. Not for the windows found when AeroSpace starts.
 [[on-window-detected]]
 if.during-aerospace-startup = false

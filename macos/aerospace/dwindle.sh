@@ -17,33 +17,73 @@
 #    exiting fullscreen (matching Hyprland's on_focus_under_fullscreen = 1).
 
 A=/opt/homebrew/bin/aerospace # GUI apps do not have Homebrew in their PATH
+HS=/opt/homebrew/bin/hs
+BORDER_COLOR="$(dirname "$0")/border-color.sh"
 FS_DIR=/tmp/aerospace-fs
 wid=${AEROSPACE_WINDOW_ID:-}
 [ -n "$wid" ] || exit 0
 
 ws=${AEROSPACE_WORKSPACE:-}
-fmt='%{window-id}|%{workspace}|%{window-layout}|%{workspace-root-container-layout}|%{window-is-fullscreen}|%{workspace-is-focused}'
+fmt='%{window-id}|%{workspace}|%{window-layout}|%{workspace-root-container-layout}|%{window-is-fullscreen}|%{workspace-is-focused}|%{app-bundle-id}|%{window-title}'
 if [ -n "$ws" ]; then
 	list=$("$A" list-windows --workspace "$ws" --format "$fmt" 2>/dev/null) || exit 0
 else
 	list=$("$A" list-windows --all --format "$fmt" 2>/dev/null) || exit 0
 fi
 
-# Read the new window's workspace, layout, root layout, and focus state in one pass.
+# Read the new window's workspace, layout, root layout, focus, app ID, and title in one pass.
 win_layout=
 root_layout=
 ws_focused=
-while IFS='|' read -r id w layout root _ focused; do
+app_id=
+win_title=
+while IFS='|' read -r id w layout root _ focused bundle title; do
 	if [ "$id" = "$wid" ]; then
 		ws=$w
 		win_layout=$layout
 		root_layout=$root
 		ws_focused=$focused
+		app_id=$bundle
+		win_title=$title
 		break
 	fi
 done <<<"$list"
 
-[ -n "$win_layout" ] && [ "$win_layout" != floating ] || exit 0
+# Firefox's new windows (Cmd+N) can transiently fail AeroSpace's isDialogHeuristic
+# and start floating. Only force tiling on real standard Firefox browser windows
+# (AXWindow + AXStandardWindow, non-modal, not save/open panel, not PiP) so sheets
+# (e.g. Save/Open dialogs) and popups stay floating by default.
+if [ "$app_id" = org.mozilla.firefox ] && [ "$win_layout" = floating ]; then
+	case $win_title in
+		"Picture-in-Picture" | "Incrustation vidéo") ;;
+		*)
+			ff_kind=$("$HS" -c "local w=hs.window.get($wid); local ax=w and hs.axuielement.windowElement(w); local t=ax and ax:attributeValue('AXTitle') or ''; local id=ax and ax:attributeValue('AXIdentifier') or ''; print((ax and ax:attributeValue('AXRole')=='AXWindow' and ax:attributeValue('AXSubrole')=='AXStandardWindow' and ax:attributeValue('AXModal')~=true and id~='save-panel' and id~='open-panel' and t~='Picture-in-Picture' and t~='Incrustation vidéo') and 'TILE' or 'FLOAT')" 2>/dev/null)
+			ff_kind=${ff_kind##*$'\n'}
+			if [ "$ff_kind" = TILE ]; then
+				"$A" layout tiling --window-id "$wid" 2>/dev/null || true
+				list=$("$A" list-windows --workspace "$ws" --format "$fmt" 2>/dev/null) || exit 0
+				win_layout=
+				root_layout=
+				ws_focused=
+				while IFS='|' read -r id w layout root _ focused _ _; do
+					if [ "$id" = "$wid" ]; then
+						win_layout=$layout
+						root_layout=$root
+						ws_focused=$focused
+						break
+					fi
+				done <<<"$list"
+			fi
+			;;
+	esac
+fi
+
+if [ -z "$win_layout" ] || [ "$win_layout" = floating ]; then
+	if [ "$win_layout" = floating ] && [ "$ws_focused" = true ] && [ -x "$BORDER_COLOR" ]; then
+		"$BORDER_COLOR" >/dev/null 2>&1 || true
+	fi
+	exit 0
+fi
 
 ws_key=${ws//[^a-zA-Z0-9._-]/_}
 fs_file="$FS_DIR/$ws_key"
@@ -60,7 +100,7 @@ fi
 tiled=0
 other_fs=0
 fs_wid_present=0
-while IFS='|' read -r id w layout _ is_fs _; do
+while IFS='|' read -r id w layout _ is_fs _ _ _; do
 	if [ "$w" = "$ws" ] && [ "$layout" != floating ]; then
 		tiled=$((tiled + 1))
 		if [ "$id" != "$wid" ]; then
