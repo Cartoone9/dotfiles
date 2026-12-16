@@ -21,6 +21,17 @@ CACHE=/tmp/aerospace-border-color
 FS_DIR=/tmp/aerospace-fs
 FLOAT_DIR=/tmp/aerospace-fs-float
 NATIVE_FLOAT_DIR=/tmp/aerospace-native-float
+UNMANAGED_FS_DIR=/tmp/aerospace-unmanaged-fs
+ax_wid=${1:-}
+
+set_border_color() {
+	local color=$1 prev=
+	[ -r "$CACHE" ] && IFS= read -r prev <"$CACHE"
+	if [ "$color" != "$prev" ]; then
+		printf '%s\n' "$color" >"$CACHE"
+		"$B" "active_color=$color"
+	fi
+}
 
 info=$("$A" list-windows --focused --format '%{window-is-fullscreen}|%{window-layout}|%{workspace}|%{window-id}|%{app-bundle-id}' 2>/dev/null)
 if [ -z "$info" ]; then
@@ -29,6 +40,31 @@ if [ -z "$info" ]; then
 	info=$("$A" list-windows --focused --format '%{window-is-fullscreen}|%{window-layout}||%{window-id}|%{app-bundle-id}' 2>/dev/null)
 fi
 IFS='|' read -r is_fs layout ws wid app_id <<<"$info"
+
+# If Hammerspoon passed the real macOS focused window ID and it differs from
+# AeroSpace's focused window, check whether AeroSpace manages that window at all.
+# Unmanaged windows (e.g. menubar/accessory apps like Tailscale) float by default
+# (cyan border) unless toggled into Hammerspoon full mode (purple border).
+if [ -n "$ax_wid" ] && [ "$ax_wid" != "$wid" ]; then
+	managed_match=
+	all_info=$("$A" list-windows --all --format '%{window-is-fullscreen}|%{window-layout}|%{workspace}|%{window-id}|%{app-bundle-id}' 2>/dev/null)
+	while IFS='|' read -r m_fs m_layout m_ws m_wid m_app; do
+		if [ "$m_wid" = "$ax_wid" ]; then
+			managed_match="$m_fs|$m_layout|$m_ws|$m_wid|$m_app"
+			break
+		fi
+	done <<<"$all_info"
+	if [ -n "$managed_match" ]; then
+		IFS='|' read -r is_fs layout ws wid app_id <<<"$managed_match"
+	else
+		if [ -r "$UNMANAGED_FS_DIR/$ax_wid" ]; then
+			set_border_color 0xffae81ff
+		else
+			set_border_color 0xff00ffff
+		fi
+		exit 0
+	fi
+fi
 
 # Workaround for AeroSpace #878: floating windows turn into tiled windows when they
 # exit macos_native_fullscreen. Track floating windows across native fullscreen and
@@ -128,12 +164,7 @@ case "$layout|$is_fs" in
 	*) color=0xfff92672 ;;
 esac
 
-prev=
-[ -r "$CACHE" ] && IFS= read -r prev <"$CACHE"
-if [ "$color" != "$prev" ]; then
-	printf '%s\n' "$color" >"$CACHE"
-	"$B" "active_color=$color"
-fi
+set_border_color "$color"
 
 # Restore any originally-floating window that was temporarily tiled for Cmd+F
 # full mode once it is no longer fullscreen (e.g. after Cmd+Tab, new window, or click).
