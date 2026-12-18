@@ -11,58 +11,97 @@
 #   AeroSpace Cmd+F full mode.
 # - Tracks floating windows entering macos_native_fullscreen in /tmp/aerospace-native-float
 #   and restores them to floating on exit (workaround for AeroSpace #878).
-# Called from AeroSpace's on-focus-changed, layout floating/tiling, fullscreen, and
-# Hammerspoon's space watcher.
+# Called from AeroSpace's on-focus-changed (with --state ...) and Hammerspoon's
+# space/focus watchers (with an optional macOS CGWindowID).
 
 A=/opt/homebrew/bin/aerospace # GUI apps do not have Homebrew in their PATH
 B=$HOME/.local/bin/borders
+MSG=$HOME/.local/bin/borders-msg
 HS=/opt/homebrew/bin/hs
 CACHE=/tmp/aerospace-border-color
+READY_FILE=/tmp/aerospace-borders-ready
 FS_DIR=/tmp/aerospace-fs
 FLOAT_DIR=/tmp/aerospace-fs-float
 NATIVE_FLOAT_DIR=/tmp/aerospace-native-float
 UNMANAGED_FS_DIR=/tmp/aerospace-unmanaged-fs
-ax_wid=${1:-}
+
+borders_ready() {
+	local pid=
+	[ -r "$READY_FILE" ] || return 1
+	IFS= read -r pid <"$READY_FILE"
+	[ -n "$pid" ] && kill -0 "$pid" 2>/dev/null
+}
 
 set_border_color() {
-	local color=$1 prev=
+	local color=$1 prev= tmp=
+	if [ -x "$MSG" ]; then
+		"$MSG" "active_color=$color" >/dev/null 2>&1 || true
+		return 0
+	fi
+	# Fallback if borders-msg is not built: only invoke borders after start-borders.sh
+	# confirms the daemon is ready so we never spawn a second borders daemon.
+	borders_ready || return 0
 	[ -r "$CACHE" ] && IFS= read -r prev <"$CACHE"
 	if [ "$color" != "$prev" ]; then
-		printf '%s\n' "$color" >"$CACHE"
-		"$B" "active_color=$color"
+		if "$B" "active_color=$color" >/dev/null 2>&1; then
+			tmp="$CACHE.$$"
+			printf '%s\n' "$color" >"$tmp" && mv -f "$tmp" "$CACHE"
+		fi
 	fi
 }
 
-info=$("$A" list-windows --focused --format '%{window-is-fullscreen}|%{window-layout}|%{workspace}|%{window-id}|%{app-bundle-id}' 2>/dev/null)
-if [ -z "$info" ]; then
-	# Native macOS fullscreen windows do not belong to an AeroSpace workspace, so
-	# %{workspace} fails to expand. Query again without %{workspace}.
-	info=$("$A" list-windows --focused --format '%{window-is-fullscreen}|%{window-layout}||%{window-id}|%{app-bundle-id}' 2>/dev/null)
-fi
-IFS='|' read -r is_fs layout ws wid app_id <<<"$info"
+is_fs=
+layout=
+ws=
+wid=
+app_id=
+ax_wid=
 
-# If Hammerspoon passed the real macOS focused window ID and it differs from
-# AeroSpace's focused window, check whether AeroSpace manages that window at all.
-# Unmanaged windows (e.g. menubar/accessory apps like Tailscale) float by default
-# (cyan border) unless toggled into Hammerspoon full mode (purple border).
-if [ -n "$ax_wid" ] && [ "$ax_wid" != "$wid" ]; then
-	managed_match=
-	all_info=$("$A" list-windows --all --format '%{window-is-fullscreen}|%{window-layout}|%{workspace}|%{window-id}|%{app-bundle-id}' 2>/dev/null)
-	while IFS='|' read -r m_fs m_layout m_ws m_wid m_app; do
-		if [ "$m_wid" = "$ax_wid" ]; then
-			managed_match="$m_fs|$m_layout|$m_ws|$m_wid|$m_app"
-			break
+if [ "${1:-}" = --state ]; then
+	is_fs=${2:-}
+	layout=${3:-}
+	wid=${4:-}
+	app_id=${5:-}
+	ws=${6:-}
+else
+	ax_wid=${1:-}
+	info=$("$A" list-windows --focused --format '%{window-is-fullscreen}|%{window-layout}|%{workspace}|%{window-id}|%{app-bundle-id}' 2>/dev/null)
+	if [ -z "$info" ]; then
+		# Native macOS fullscreen windows do not belong to an AeroSpace workspace, so
+		# %{workspace} fails to expand. Query again without %{workspace}.
+		info=$("$A" list-windows --focused --format '%{window-is-fullscreen}|%{window-layout}||%{window-id}|%{app-bundle-id}' 2>/dev/null)
+	fi
+	IFS='|' read -r is_fs layout ws wid app_id <<<"$info"
+
+	# If Hammerspoon passed the real macOS focused window ID and it differs from
+	# AeroSpace's focused window, check whether AeroSpace manages that window at all.
+	# Unmanaged windows (e.g. menubar/accessory apps like Tailscale) float by default
+	# (cyan border) unless toggled into Hammerspoon full mode (purple border).
+	if [ -n "$ax_wid" ] && [ "$ax_wid" != "$wid" ]; then
+		managed_match=
+		all_ok=0
+		all_info=$("$A" list-windows --all --format '%{window-is-fullscreen}|%{window-layout}|%{workspace}|%{window-id}|%{app-bundle-id}' 2>/dev/null) && all_ok=1
+		if [ "$all_ok" = 0 ] || [ -z "$all_info" ]; then
+			all_info=$("$A" list-windows --all --format '%{window-is-fullscreen}|%{window-layout}||%{window-id}|%{app-bundle-id}' 2>/dev/null) && all_ok=1
 		fi
-	done <<<"$all_info"
-	if [ -n "$managed_match" ]; then
-		IFS='|' read -r is_fs layout ws wid app_id <<<"$managed_match"
-	else
-		if [ -r "$UNMANAGED_FS_DIR/$ax_wid" ]; then
-			set_border_color 0xffae81ff
-		else
-			set_border_color 0xff00ffff
+		if [ "$all_ok" = 1 ]; then
+			while IFS='|' read -r m_fs m_layout m_ws m_wid m_app; do
+				if [ "$m_wid" = "$ax_wid" ]; then
+					managed_match="$m_fs|$m_layout|$m_ws|$m_wid|$m_app"
+					break
+				fi
+			done <<<"$all_info"
+			if [ -n "$managed_match" ]; then
+				IFS='|' read -r is_fs layout ws wid app_id <<<"$managed_match"
+			elif [ -n "$all_info" ] || [ -n "$info" ]; then
+				if [ -r "$UNMANAGED_FS_DIR/$ax_wid" ]; then
+					set_border_color 0xffae81ff
+				else
+					set_border_color 0xff00ffff
+				fi
+				exit 0
+			fi
 		fi
-		exit 0
 	fi
 fi
 
@@ -174,6 +213,9 @@ if [ -d "$FLOAT_DIR" ]; then
 	shopt -u nullglob
 	if [ "${#float_files[@]}" -gt 0 ]; then
 		all_wins=$("$A" list-windows --all --format '%{window-id}|%{window-layout}|%{window-is-fullscreen}|%{workspace}' 2>/dev/null)
+		if [ -z "$all_wins" ]; then
+			all_wins=$("$A" list-windows --all --format '%{window-id}|%{window-layout}|%{window-is-fullscreen}|' 2>/dev/null)
+		fi
 		for f in "${float_files[@]}"; do
 			fwid=${f##*/}
 			[ "$fwid" = "$wid" ] && [ "$is_fs" = true ] && [ "$layout" != floating ] && continue
