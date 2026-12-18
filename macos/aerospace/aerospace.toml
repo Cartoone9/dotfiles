@@ -39,9 +39,12 @@ start-at-login = true
 #   and then mutates) never get or keep a border.
 # When a release has the PR #212 fix, decide if the other local fixes are still needed,
 # else go back to /opt/homebrew/bin/borders.
+# ~/.local/bin/borders-msg is a minimal pure-C Mach IPC client built from
+# ../borders/borders-msg.c (`cc -O2 -o ~/.local/bin/borders-msg borders-msg.c`).
+# Linking only libSystem avoids loading AppKit/CoreGraphics (~25 ms) on every
+# focus change and never spawns a second borders daemon.
 after-startup-command = [
-    'exec-and-forget rm -rf /tmp/aerospace-border-color /tmp/aerospace-fs /tmp/aerospace-fs-float /tmp/aerospace-native-float /tmp/aerospace-unmanaged-fs',
-    'exec-and-forget $HOME/.local/bin/borders active_color=0xfff92672 inactive_color=0xff454545 width=2.0 order=above blacklist="App Store,System Settings,Réglages Système"',
+    'exec-and-forget ~/.config/aerospace/start-borders.sh --reset-state',
 ]
 
 # Reload this file when it is saved (after one manual reload)
@@ -139,7 +142,7 @@ cmd-m = 'macos-native-minimize'
 
 # Like Alt+V: float / tile the window (clear AeroSpace fullscreen first so a newly
 # floated window never retains stale window-is-fullscreen = true).
-ctrl-alt-v = ['fullscreen off', 'layout floating tiling', 'exec-and-forget ~/.config/aerospace/border-color.sh']
+ctrl-alt-v = ['fullscreen off', 'layout floating tiling', 'run-callback on-focus-changed']
 
 # Rotate the focused container between side-by-side and stacked tiles
 ctrl-alt-r = 'layout tiles horizontal vertical'
@@ -161,7 +164,7 @@ ctrl-alt-shift-semicolon = 'mode service'
 [mode.service.binding]
 esc = ['reload-config', 'mode main']
 r = ['flatten-workspace-tree', 'mode main']
-f = ['fullscreen off', 'layout floating tiling', 'exec-and-forget ~/.config/aerospace/border-color.sh', 'mode main']
+f = ['fullscreen off', 'layout floating tiling', 'run-callback on-focus-changed', 'mode main']
 backspace = ['close-all-windows-but-current', 'mode main']
 
 # Keep VLC floating by default. With VLC's native macOS fullscreen enabled, macOS
@@ -169,7 +172,7 @@ backspace = ['close-all-windows-but-current', 'mode main']
 [[on-window-detected]]
 if.app-id = 'org.videolan.vlc'
 check-further-callbacks = false
-run = ['layout floating', 'exec-and-forget ~/.config/aerospace/border-color.sh']
+run = ['layout floating', 'run-callback on-focus-changed']
 
 # Dwindle ("snail") tiling like Hyprland: each new window turns the split by 90°,
 # transfers fullscreen focus to the new window if the workspace was fullscreen,
