@@ -140,7 +140,7 @@ tooltip {
 /* ── Vitals (numbers are white via pango markup, labels are grey via markup) ── */
 #memory,
 #cpu,
-#temperature,
+#custom-temp,
 #custom-fan,
 #disk {
   padding: 0 6px;
@@ -149,18 +149,17 @@ tooltip {
   font-size: 13px;
 }
 
-#temperature.critical {
-  color: #f92672;
-}
-
+#custom-temp.warm,
 #custom-fan.warm {
   color: #fd971f;
 }
 
+#custom-temp.high,
 #custom-fan.high {
   color: #f92672;
 }
 
+#custom-temp.critical,
 #custom-fan.critical {
   color: #ae81ff;
 }

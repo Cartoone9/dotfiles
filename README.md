@@ -246,11 +246,11 @@ being an int on current Hyprland and a bool on older ones.
 > **Tuned to this machine.** The fan and temperature modules change color as
 > things heat up: the fan readout steps through warm, high and critical at
 > 2200, 3000 and 4000 rpm (`waybar/scripts/fan-status.sh`), and the CPU
-> temperature turns critical at 85°C (`critical-threshold` in
-> `waybar/config.jsonc`). Those numbers fit a ThinkPad P14s Gen 5 and should
-> be adapted to whatever machine this runs on, along with the battery sysfs
-> paths (`BAT0`/`AC` in `battery-status.sh`) and the `fan1` sensor label the
-> fan script reads. Colors live in `waybar/style.css`.
+> temperature steps through warm, high and critical at 60, 75 and 85°C
+> (`waybar/scripts/temp-status.sh`). Those numbers fit a ThinkPad P14s Gen 5
+> and should be adapted to whatever machine this runs on, along with the
+> battery sysfs paths (`BAT0`/`AC` in `battery-status.sh`) and the `fan1`
+> sensor label the fan script reads. Colors live in `waybar/style.css`.
 >
 > Two more machine-specific spots. `hypr/lua/monitors.lua` declares the
 > laptop panel as `eDP-1` and a 2560x1440 Lenovo P27h-30 on `DP-2`, then
