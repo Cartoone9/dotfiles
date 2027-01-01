@@ -19,6 +19,7 @@
 A=/opt/homebrew/bin/aerospace # GUI apps do not have Homebrew in their PATH
 HS=/opt/homebrew/bin/hs
 BORDER_COLOR="$(dirname "$0")/border-color.sh"
+CENTER_WINDOW="$(dirname "$0")/center-window.sh"
 FS_DIR=/tmp/aerospace-fs
 wid=${AEROSPACE_WINDOW_ID:-}
 [ -n "$wid" ] || exit 0
@@ -79,8 +80,13 @@ if [ "$app_id" = org.mozilla.firefox ] && [ "$win_layout" = floating ]; then
 fi
 
 if [ -z "$win_layout" ] || [ "$win_layout" = floating ]; then
-	if [ "$win_layout" = floating ] && [ "$ws_focused" = true ] && [ -x "$BORDER_COLOR" ]; then
-		"$BORDER_COLOR" >/dev/null 2>&1 || true
+	if [ "$win_layout" = floating ]; then
+		if [ -x "$CENTER_WINDOW" ]; then
+			"$CENTER_WINDOW" --panel-only "$wid" "$app_id" >/dev/null 2>&1 &
+		fi
+		if [ "$ws_focused" = true ] && [ -x "$BORDER_COLOR" ]; then
+			"$BORDER_COLOR" >/dev/null 2>&1 || true
+		fi
 	fi
 	exit 0
 fi

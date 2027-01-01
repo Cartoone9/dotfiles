@@ -128,7 +128,7 @@ if [ -n "$wid" ]; then
 			if [ "$nf_state" != native_fs ]; then
 				printf 'native_fs %s %s %s %s\n' "$nf_x" "$nf_y" "$nf_w" "$nf_h" >"$nf_file"
 			fi
-		elif [ "$app_id" = org.videolan.vlc ]; then
+		elif [ "$app_id" = org.videolan.vlc ] || [ "$app_id" = com.apple.Preview ]; then
 			[ -d "$NATIVE_FLOAT_DIR" ] || mkdir -p "$NATIVE_FLOAT_DIR"
 			printf 'native_fs\n' >"$nf_file"
 		fi
