@@ -235,6 +235,8 @@ install_links_macos() {
 	link "$DOT/.config/tridactyl" "$HOME/.config/tridactyl"
 	link "$DOT/macos/aerospace" "$HOME/.config/aerospace"
 	link "$DOT/macos/kitty" "$HOME/.config/kitty"
+	mkdir -p "$HOME/.hammerspoon"
+	link "$DOT/macos/hammerspoon/init.lua" "$HOME/.hammerspoon/init.lua"
 
 	mkdir -p "$HOME/.config/btop"
 	# btop creates an empty themes/ itself; rmdir clears it so link can take the
